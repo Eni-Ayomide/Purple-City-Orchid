@@ -151,9 +151,21 @@ Errors: 400 `CANNOT_SWIPE_SELF`, 403 `PROFILE_REQUIRED`, 404 `USER_NOT_FOUND` (n
 ### GET /api/v1/me/matches
 200: `{ "data": { "matches": [ { "id", "otherUserId", "createdAt" } ] } }` newest first.
 
+### GET /api/v1/users/:userId/profile
+View another person's public profile, for example the `otherUserId` from a match. Requires the caller to have a profile (403 `PROFILE_REQUIRED` otherwise). Any signed-in user with a profile can view any other user's profile by id, the same visibility as discovery.
+
+200:
+
+    { "data": { "profile": {
+      "userId", "displayName", "age", "bio", "gender",
+      "university", "interests", "photos": [ { "id", "position" } ]
+    } } }
+
+Same fields as one entry in the discovery feed. Date of birth is never returned, only `age`. Photos carry only `id` and `position` for now, no image URL.
+Errors: 400 `VALIDATION_ERROR` (empty or over-long id), 403 `PROFILE_REQUIRED`, 404 `USER_NOT_FOUND` (no such user, or that user has no profile yet).
+
 ## 6. Not built yet
 
-- Fetching another user's profile by id (matches only give `otherUserId` for now).
 - Real photo upload and image URLs (needs Cloudflare R2).
 - Messaging, notifications, blocking and reporting.
 - Real Firebase sign-in on the backend, and any deployed base URL.
