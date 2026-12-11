@@ -3,10 +3,15 @@ import { createAuthController } from "../../controllers/auth-controller.js";
 import { createDiscoveryController } from "../../controllers/discovery-controller.js";
 import { createPhotoController } from "../../controllers/photo-controller.js";
 import { createProfileController } from "../../controllers/profile-controller.js";
+import { createPublicProfileController } from "../../controllers/public-profile-controller.js";
 import { createSwipeController } from "../../controllers/swipe-controller.js";
 import { prismaDiscoveryRepository, type DiscoveryRepository } from "../../db/discovery-repository.js";
 import { prismaPhotoRepository, type PhotoRepository } from "../../db/photo-repository.js";
 import { prismaProfileRepository, type ProfileRepository } from "../../db/profile-repository.js";
+import {
+  prismaPublicProfileRepository,
+  type PublicProfileRepository,
+} from "../../db/public-profile-repository.js";
 import { prismaSwipeRepository, type SwipeRepository } from "../../db/swipe-repository.js";
 import { prismaUserRepository, type UserRepository } from "../../db/user-repository.js";
 import { createRequireAuth } from "../../middleware/require-auth.js";
@@ -14,6 +19,7 @@ import { DiscoveryService } from "../../services/discovery-service.js";
 import { PhotoService } from "../../services/photo-service.js";
 import { unconfiguredPhotoStorage } from "../../services/photo-storage.js";
 import { ProfileService } from "../../services/profile-service.js";
+import { PublicProfileService } from "../../services/public-profile-service.js";
 import { SwipeService } from "../../services/swipe-service.js";
 import { UserService } from "../../services/user-service.js";
 import { verifyFirebaseIdToken } from "../../services/firebase-admin.js";
@@ -38,6 +44,7 @@ export interface V1RouterDependencies {
   photoStorage?: PhotoStorage;
   swipeRepository?: SwipeRepository;
   discoveryRepository?: DiscoveryRepository;
+  publicProfileRepository?: PublicProfileRepository;
 }
 
 export function createV1Router(dependencies: V1RouterDependencies = {}) {
@@ -60,12 +67,18 @@ export function createV1Router(dependencies: V1RouterDependencies = {}) {
     profileRepository,
     dependencies.discoveryRepository ?? prismaDiscoveryRepository,
   );
+  const publicProfileService = new PublicProfileService(
+    userService,
+    profileRepository,
+    dependencies.publicProfileRepository ?? prismaPublicProfileRepository,
+  );
   const requireAuth = createRequireAuth(dependencies.firebaseTokenVerifier ?? verifyFirebaseIdToken);
   const authController = createAuthController(userService);
   const profileController = createProfileController(profileService);
   const photoController = createPhotoController(photoService);
   const swipeController = createSwipeController(swipeService);
   const discoveryController = createDiscoveryController(discoveryService);
+  const publicProfileController = createPublicProfileController(publicProfileService);
 
   router.get("/", (_request, response) => {
     response.status(200).json({
@@ -109,6 +122,8 @@ export function createV1Router(dependencies: V1RouterDependencies = {}) {
     validateQuery(discoveryQuerySchema),
     discoveryController.browse,
   );
+
+  router.get("/users/:userId/profile", requireAuth, publicProfileController.get);
 
   return router;
 }

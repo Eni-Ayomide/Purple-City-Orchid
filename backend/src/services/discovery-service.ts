@@ -31,7 +31,7 @@ export function calculateAge(dateOfBirth: Date, now: Date = new Date()): number 
   return age;
 }
 
-function toPublicProfile(candidate: DiscoveryCandidate): PublicProfile {
+export function toPublicProfile(candidate: DiscoveryCandidate): PublicProfile {
   return {
     userId: candidate.userId,
     displayName: candidate.displayName,
