@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma.js";
+import { TRANSACTION_OPTIONS } from "./transaction-options.js";
 import type { MatchRecord, SwipeAction, SwipeOutcome } from "../types/swipe.js";
 
 export interface SwipeRepository {
@@ -23,32 +24,35 @@ export const prismaSwipeRepository: SwipeRepository = {
     const [userAId, userBId] = orderedPair(swiperId, targetId);
 
     try {
-      return await prisma.$transaction(async (tx): Promise<SwipeOutcome> => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${userAId}:${userBId}`}))`;
+      return await prisma.$transaction(
+        async (tx): Promise<SwipeOutcome> => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${userAId}:${userBId}`}))`;
 
-        await tx.swipe.create({ data: { swiperId, targetId, action } });
+          await tx.swipe.create({ data: { swiperId, targetId, action } });
 
-        if (action !== "LIKE") {
-          return { action, matched: false, match: null };
-        }
+          if (action !== "LIKE") {
+            return { action, matched: false, match: null };
+          }
 
-        const reverse = await tx.swipe.findUnique({
-          where: { swiperId_targetId: { swiperId: targetId, targetId: swiperId } },
-          select: { action: true },
-        });
-        if (reverse?.action !== "LIKE") {
-          return { action, matched: false, match: null };
-        }
+          const reverse = await tx.swipe.findUnique({
+            where: { swiperId_targetId: { swiperId: targetId, targetId: swiperId } },
+            select: { action: true },
+          });
+          if (reverse?.action !== "LIKE") {
+            return { action, matched: false, match: null };
+          }
 
-        const match = await tx.match.upsert({
-          where: { userAId_userBId: { userAId, userBId } },
-          create: { userAId, userBId },
-          update: {},
-          select: matchFields,
-        });
+          const match = await tx.match.upsert({
+            where: { userAId_userBId: { userAId, userBId } },
+            create: { userAId, userBId },
+            update: {},
+            select: matchFields,
+          });
 
-        return { action, matched: true, match };
-      });
+          return { action, matched: true, match };
+        },
+        TRANSACTION_OPTIONS,
+      );
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         return null;

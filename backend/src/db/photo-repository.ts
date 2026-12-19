@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma.js";
+import { TRANSACTION_OPTIONS } from "./transaction-options.js";
 import type { NewProfilePhotoInput, ProfilePhoto } from "../types/photo.js";
 
 export interface PhotoRepository {
@@ -73,7 +74,7 @@ export const prismaPhotoRepository: PhotoRepository = {
         },
         select: photoFields,
       });
-    });
+    }, TRANSACTION_OPTIONS);
   },
 
   remove(userId, photoId) {
@@ -96,7 +97,7 @@ export const prismaPhotoRepository: PhotoRepository = {
       await renumber(tx, userId, remaining.map((item) => item.id));
 
       return photo;
-    });
+    }, TRANSACTION_OPTIONS);
   },
 
   reorder(userId, orderedPhotoIds) {
@@ -123,6 +124,6 @@ export const prismaPhotoRepository: PhotoRepository = {
         orderBy: { position: "asc" },
         select: photoFields,
       });
-    });
+    }, TRANSACTION_OPTIONS);
   },
 };
